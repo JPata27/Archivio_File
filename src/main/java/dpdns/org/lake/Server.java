@@ -8,13 +8,12 @@ public class Server {
 
         // port number
         int porta = 3000;
-        String homeString = String.format("Server in ascolto sulla porta %d...\n", porta);
-        
+
 
        // Creazione Socket sulla porta
         try (ServerSocket serverSocket = new ServerSocket(porta)) {
 
-            System.out.print(homeString);
+            System.out.print(String.format("Server in ascolto sulla porta %d...\n", porta));
 
             while (true) {
                 Socket socket = serverSocket.accept();

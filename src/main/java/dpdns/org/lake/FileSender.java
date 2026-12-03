@@ -12,12 +12,21 @@ import java.nio.file.AccessDeniedException;
 //FileReading
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 
 
 public class FileSender implements Runnable {
 
     private final String PARENT_FOLDER = "documenti";
     private Socket socket;
+
+
+    public final ArrayList<String> EXT = new ArrayList<String>() {{
+        add("txt");
+        add("md");
+        add("csv");
+    }}; 
+    
 
 
     public FileSender(Socket socket) {
@@ -43,11 +52,7 @@ public class FileSender implements Runnable {
 
 
 
-            String req = msg.trim();
-            
-
-            String[] data = req.split("\\s+");
-
+            String[] data = msg.trim().replace(".", " ").split("\\s+");
 
             //more or less params instead of 2
             if(data.length != 2){
@@ -65,41 +70,36 @@ public class FileSender implements Runnable {
                 return;
             }
 
-
+            
             Path folder = null;
             Path file = null;
 
-            try{
+            try {
                 folder = Path.of(PARENT_FOLDER).toRealPath();
-                file = folder.resolve(fileName).normalize();
-            }
-            //parent_folder for dev
-            catch(IOException ioe){
-                out.println("ERR PARENTFOLDER");
-                return;
-            }
 
-            //don't check if is null bc -> return if PARENT_FOLDER is 404
+                for (String e : EXT) {
+                    file = folder.resolve(fileName + "." + e).normalize();
 
+                    if (Files.isRegularFile(file)) break; //FOUND break!
+                    
+                    file = null; //reset if not found
+                }
 
+                if (file == null) {
+                    out.println("ERR NOTFOUND");
+                    return;
+                }
 
-            //if PARENT_FOLDER == "documenti" && is a file => OK
-            if (!file.getParent().equals(folder) || !Files.isRegularFile(file)) {
-                out.println("ERR NOTFOUND");
-                return;
-            }
-
-
-            //Trasferiamo solo testo, non immagini, PDF o altri file binari. => (error code NON nella traccia)
-            if(!fileName.endsWith(".txt")){
-                out.println("ERR INVALIDXT");
+            } catch (IOException ioe) {
+                out.println("ERR PARENTFOLDER"); //dev error
                 return;
             }
             
 
+
             //File Reading
             try{
-                out.println(String.format("OK FILE\n%s", Files.readString(file, StandardCharsets.UTF_8)));
+                out.println(String.format("OK FILE\nTYPE %s\n\n%s", file.getFileName().toString().split("\\.")[1], Files.readString(file, StandardCharsets.UTF_8)));
             }
 
             //No Permissions
